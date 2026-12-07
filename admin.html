@@ -1,0 +1,919 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Fashion House | Admin Dashboard</title>
+<meta name="description" content="Fashion House administrator dashboard for managing products and customer orders.">
+<meta name="theme-color" content="#111111">
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f5;color:#222;font-family:Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+.admin-header{background:#111;color:#d4af37;padding:22px 5%;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.admin-header h1{margin:0}
+.admin-header p{color:#ddd;margin:6px 0 0}
+.admin-container{max-width:1150px;margin:35px auto;padding:15px}
+.admin-card{background:white;padding:25px;margin-bottom:25px;border-radius:10px;box-shadow:0 3px 12px rgba(0,0,0,.07)}
+h2{color:#a98217;margin-top:0}
+.admin-form label{display:block;font-weight:bold;margin:15px 0 7px}
+.admin-form input,.admin-form select,.admin-form textarea{width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;background:white}
+.admin-form textarea{min-height:90px;resize:vertical}
+.admin-button{background:#d4af37;color:#111;border:none;padding:12px 18px;border-radius:6px;font-weight:bold;cursor:pointer;margin-top:15px}
+.admin-button:hover{background:#bd9828}
+.admin-button:disabled{opacity:.6;cursor:not-allowed}
+.danger-button{background:#b42318;color:white}
+.secondary-button{background:#333;color:white}
+.logout-button{background:white;color:#111}
+.message{padding:12px;background:#f4f4f4;border-radius:6px;margin-top:15px;overflow-wrap:anywhere}
+.success{color:#16733b}
+.error{color:#b42318}
+#dashboardSection,#logoutButton{display:none}
+.product-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
+.product-card{border:1px solid #ddd;border-radius:9px;padding:15px;background:#fff}
+.product-card img{width:100%;height:190px;object-fit:contain;background:#f7f7f7;border-radius:6px}
+.product-card h3{margin:12px 0 6px}
+.product-price{font-weight:bold;color:#a98217}
+.product-status{font-size:13px;color:#555}
+.product-actions{display:flex;flex-wrap:wrap;gap:8px}
+.product-actions button{margin-top:8px}
+.form-buttons{display:flex;flex-wrap:wrap;gap:10px}
+#imagePreview{display:none;max-width:180px;max-height:180px;object-fit:contain;margin-top:12px;border:1px solid #ddd;border-radius:8px}
+.hidden{display:none!important}
+.category-help{color:#666;font-size:13px;margin-top:7px}
+
+/* ORDER STYLES */
+.orders-list{display:grid;gap:18px;margin-top:20px}
+.order-card{border:1px solid #ddd;border-radius:10px;padding:18px;background:#fff}
+.order-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #eee;padding-bottom:12px}
+.order-number{font-size:18px;font-weight:bold}
+.order-date{color:#777;font-size:13px}
+.order-customer{line-height:1.8;margin:12px 0;overflow-wrap:anywhere}
+.order-customer p{margin:3px 0}
+.order-items-heading{margin:15px 0 5px;color:#a98217}
+.order-item{display:flex;align-items:center;gap:13px;padding:12px 0;border-top:1px solid #eee}
+.order-item-image{width:85px;height:85px;flex-shrink:0;object-fit:contain;background:#f5f5f5;border-radius:7px;border:1px solid #eee}
+.order-item-details{flex:1;min-width:0}
+.order-item-details h4{margin:0 0 6px}
+.order-item-details p{margin:4px 0;font-size:13px;color:#555;overflow-wrap:anywhere}
+.order-total{font-weight:bold;color:#a98217;font-size:19px;margin-top:15px;border-top:1px solid #eee;padding-top:12px}
+.order-status-control{width:100%;max-width:280px;padding:11px;border:1px solid #ccc;border-radius:6px;margin-top:7px;background:white}
+.order-status-label{display:block;font-weight:bold;margin-top:16px}
+.order-empty{background:#f7f7f7;border-radius:8px;padding:20px;text-align:center;color:#666}
+.order-image-link{display:inline-block;color:#a98217;font-size:12px;margin-top:5px;overflow-wrap:anywhere}
+
+@media(max-width:600px){
+.admin-container{margin:18px auto}
+.admin-card{padding:18px}
+.admin-header{padding:18px 5%}
+.order-card{padding:12px}
+.order-item-image{width:70px;height:70px}
+}
+@media(max-width:360px){
+.order-item{align-items:flex-start;gap:9px}
+.order-item-image{width:60px;height:60px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="admin-header">
+    <div>
+        <h1>FASHION HOUSE</h1>
+        <p>Administrator Dashboard</p>
+    </div>
+    <button type="button" class="admin-button logout-button" id="logoutButton">Logout</button>
+</header>
+
+<main class="admin-container">
+
+<section class="admin-card" id="loginSection">
+    <h2>Administrator Login</h2>
+    <form class="admin-form" id="adminLoginForm">
+        <label for="adminEmail">Email Address</label>
+        <input type="email" id="adminEmail" autocomplete="username" required>
+
+        <label for="adminPassword">Password</label>
+        <input type="password" id="adminPassword" autocomplete="current-password" required>
+
+        <button type="submit" class="admin-button" id="loginButton">Login to Dashboard</button>
+    </form>
+    <p id="loginMessage" class="message" role="status"></p>
+</section>
+
+<section id="dashboardSection">
+
+    <div class="admin-card">
+        <h2>Welcome, Administrator!</h2>
+        <p>Manage your Fashion House products and customer orders below.</p>
+        <p id="dashboardMessage" class="message">Your administrator account has been verified.</p>
+    </div>
+
+    <div class="admin-card">
+        <h2 id="formTitle">Add New Product</h2>
+
+        <form class="admin-form" id="productForm">
+            <label for="productName">Product Name</label>
+            <input type="text" id="productName" placeholder="e.g. Premium Men's Slippers" required>
+
+            <label for="productCategory">Product Category</label>
+            <select id="productCategory" required>
+                <option value="">Select product category</option>
+                <option value="men-slippers">Men's Slippers</option>
+                <option value="ladies-slippers">Ladies' Slippers</option>
+                <option value="men-clothes">Men's Clothes</option>
+                <option value="ladies-clothes">Ladies' Clothes</option>
+                <option value="ladies-bags">Ladies' Bags</option>
+            </select>
+
+            <p class="category-help">Select the collection where this product belongs.</p>
+
+            <label for="productPrice">Price (GH₵)</label>
+            <input type="number" id="productPrice" min="0" step="0.01" placeholder="Enter price" required>
+
+            <label for="productDescription">Product Description</label>
+            <textarea id="productDescription" placeholder="Describe your product..."></textarea>
+
+            <label for="productImage">Product Image</label>
+            <input type="file" id="productImage" accept="image/jpeg,image/png,image/webp">
+
+            <img id="imagePreview" alt="Product image preview">
+
+            <p class="product-status">Choose a JPG, PNG or WebP image. Maximum size: 5 MB. An image is required when adding a new product.</p>
+
+            <div class="form-buttons">
+                <button type="submit" class="admin-button" id="saveProductButton">Save Product</button>
+                <button type="button" class="admin-button secondary-button hidden" id="cancelEditButton">Cancel Edit</button>
+            </div>
+        </form>
+
+        <p id="productMessage" class="message" role="status"></p>
+    </div>
+
+    <div class="admin-card">
+        <h2>Manage Products</h2>
+        <p>View, edit, hide or delete products in your store.</p>
+        <button type="button" class="admin-button" id="refreshProductsButton">Refresh Products</button>
+        <div id="productList" class="product-list" style="margin-top:20px;">Loading products...</div>
+    </div>
+
+    <!-- ACTIVE ORDERS ONLY -->
+    <div class="admin-card">
+        <h2>Customer Orders</h2>
+        <p>Only orders that have not been cancelled appear here.</p>
+        <button type="button" class="admin-button" id="refreshOrdersButton">Refresh Orders</button>
+        <div id="ordersList" class="orders-list">Loading orders...</div>
+        <p id="ordersMessage" class="message" role="status"></p>
+    </div>
+
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js"></script>
+
+<script>
+"use strict";
+
+// CONFIGURATION
+const ADMIN_UID = "fb6c89c3-69cb-4b46-acdd-c941effca317";
+const BUCKET_NAME = "product-images";
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+const PRODUCT_CATEGORIES = {
+    "men-slippers": "Men's Slippers",
+    "ladies-slippers": "Ladies' Slippers",
+    "men-clothes": "Men's Clothes",
+    "ladies-clothes": "Ladies' Clothes",
+    "ladies-bags": "Ladies' Bags"
+};
+
+const ORDER_STATUSES = [
+    "Pending",
+    "Confirmed",
+    "Processing",
+    "Delivered",
+    "Cancelled"
+];
+
+// HTML ELEMENTS
+const loginSection = document.getElementById("loginSection");
+const dashboardSection = document.getElementById("dashboardSection");
+const logoutButton = document.getElementById("logoutButton");
+const loginForm = document.getElementById("adminLoginForm");
+const loginButton = document.getElementById("loginButton");
+const loginMessage = document.getElementById("loginMessage");
+
+const productForm = document.getElementById("productForm");
+const productList = document.getElementById("productList");
+const productMessage = document.getElementById("productMessage");
+const productImage = document.getElementById("productImage");
+const imagePreview = document.getElementById("imagePreview");
+const productName = document.getElementById("productName");
+const productCategory = document.getElementById("productCategory");
+const productPrice = document.getElementById("productPrice");
+const productDescription = document.getElementById("productDescription");
+const saveProductButton = document.getElementById("saveProductButton");
+const cancelEditButton = document.getElementById("cancelEditButton");
+const refreshProductsButton = document.getElementById("refreshProductsButton");
+const formTitle = document.getElementById("formTitle");
+
+const ordersList = document.getElementById("ordersList");
+const ordersMessage = document.getElementById("ordersMessage");
+const refreshOrdersButton = document.getElementById("refreshOrdersButton");
+
+let editingProductId = null;
+let editingImageUrl = "";
+let currentSession = null;
+
+// MESSAGES
+function setMessage(element, message, type = "") {
+    element.textContent = message;
+    element.className = "message " + type;
+}
+
+// LOGIN DISPLAY
+function showLogin() {
+    loginSection.style.display = "block";
+    dashboardSection.style.display = "none";
+    logoutButton.style.display = "none";
+    currentSession = null;
+}
+
+function showDashboard(session) {
+    currentSession = session;
+    loginSection.style.display = "none";
+    dashboardSection.style.display = "block";
+    logoutButton.style.display = "inline-block";
+}
+
+function isAuthorized() {
+    return Boolean(
+        currentSession &&
+        currentSession.user &&
+        currentSession.user.id === ADMIN_UID
+    );
+}
+
+function requireAdmin() {
+    if (!isAuthorized()) {
+        throw new Error("Administrator authorization required.");
+    }
+}
+
+// VERIFY ADMIN
+async function verifyAdmin(session) {
+    if (!session || !session.user || session.user.id !== ADMIN_UID) {
+        await supabaseClient.auth.signOut();
+        showLogin();
+        setMessage(loginMessage, "Access denied. Unauthorized account.", "error");
+        return false;
+    }
+
+    showDashboard(session);
+    await loadProducts();
+    await loadOrders();
+    return true;
+}
+
+// LOGIN
+loginForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+    loginButton.disabled = true;
+    loginButton.textContent = "Signing in...";
+
+    try {
+        const email = document.getElementById("adminEmail").value.trim();
+        const password = document.getElementById("adminPassword").value;
+
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) throw error;
+        await verifyAdmin(data.session);
+
+    } catch (error) {
+        console.error(error);
+        setMessage(loginMessage, error.message || "Login failed.", "error");
+    } finally {
+        loginButton.disabled = false;
+        loginButton.textContent = "Login to Dashboard";
+    }
+});
+
+// LOGOUT
+logoutButton.addEventListener("click", async function() {
+    logoutButton.disabled = true;
+
+    try {
+        const { error } = await supabaseClient.auth.signOut();
+        if (error) throw error;
+
+        showLogin();
+        loginForm.reset();
+        resetProductForm();
+        setMessage(loginMessage, "You have logged out successfully.", "success");
+
+    } catch (error) {
+        setMessage(loginMessage, error.message, "error");
+    } finally {
+        logoutButton.disabled = false;
+    }
+});
+
+// IMAGE PREVIEW
+productImage.addEventListener("change", function() {
+    const file = productImage.files[0];
+
+    if (!file) {
+        imagePreview.style.display = "none";
+        imagePreview.removeAttribute("src");
+        return;
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type)) {
+        productImage.value = "";
+        setMessage(productMessage, "Choose a JPG, PNG or WebP image.", "error");
+        return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+        productImage.value = "";
+        setMessage(productMessage, "Image must be 5 MB or smaller.", "error");
+        return;
+    }
+
+    imagePreview.src = URL.createObjectURL(file);
+    imagePreview.style.display = "block";
+});
+
+// UPLOAD IMAGE
+async function uploadProductImage(file) {
+    requireAdmin();
+
+    if (!file) throw new Error("Please select a product image.");
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (!allowedTypes.includes(file.type) || file.size > MAX_IMAGE_SIZE) {
+        throw new Error("Invalid image. Use JPG, PNG or WebP up to 5 MB.");
+    }
+
+    const extension = file.type === "image/jpeg" ? "jpg" :
+        file.type === "image/png" ? "png" : "webp";
+
+    const filePath = "products/" + crypto.randomUUID() + "." + extension;
+
+    const { error } = await supabaseClient.storage
+        .from(BUCKET_NAME)
+        .upload(filePath, file, {
+            contentType: file.type,
+            upsert: false
+        });
+
+    if (error) throw error;
+
+    const { data } = supabaseClient.storage
+        .from(BUCKET_NAME)
+        .getPublicUrl(filePath);
+
+    return data.publicUrl;
+}
+
+// SAVE OR UPDATE PRODUCT
+productForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    saveProductButton.disabled = true;
+    saveProductButton.textContent = "Saving...";
+
+    try {
+        requireAdmin();
+
+        const name = productName.value.trim();
+        const category = productCategory.value;
+        const price = Number(productPrice.value);
+        const description = productDescription.value.trim();
+        const file = productImage.files[0];
+
+        if (!name) throw new Error("Enter a product name.");
+
+        if (!Object.prototype.hasOwnProperty.call(PRODUCT_CATEGORIES, category)) {
+            throw new Error("Please choose a valid product category.");
+        }
+
+        if (!Number.isFinite(price) || price < 0) {
+            throw new Error("Enter a valid price.");
+        }
+
+        let imageUrl = editingImageUrl;
+
+        if (file) {
+            imageUrl = await uploadProductImage(file);
+        } else if (!editingProductId) {
+            throw new Error("Choose a product image before saving.");
+        }
+
+        const productData = {
+            name,
+            category,
+            price,
+            description,
+            image_url: imageUrl
+        };
+
+        let result;
+
+        if (editingProductId) {
+            result = await supabaseClient
+                .from("products")
+                .update(productData)
+                .eq("id", editingProductId);
+        } else {
+            result = await supabaseClient
+                .from("products")
+                .insert(productData);
+        }
+
+        if (result.error) throw result.error;
+
+        setMessage(
+            productMessage,
+            editingProductId ? "Product updated successfully!" : "Product added successfully!",
+            "success"
+        );
+
+        resetProductForm();
+        await loadProducts();
+
+    } catch (error) {
+        console.error(error);
+        setMessage(productMessage, error.message || "Unable to save product.", "error");
+    } finally {
+        saveProductButton.disabled = false;
+        saveProductButton.textContent = editingProductId ? "Update Product" : "Save Product";
+    }
+});
+
+// LOAD PRODUCTS
+async function loadProducts() {
+    requireAdmin();
+    productList.textContent = "Loading products...";
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("products")
+            .select("*")
+            .order("id", { ascending: false });
+
+        if (error) throw error;
+
+        productList.replaceChildren();
+
+        if (!data || data.length === 0) {
+            productList.textContent = "No products found.";
+            return;
+        }
+
+        data.forEach(product => {
+            const card = document.createElement("article");
+            card.className = "product-card";
+
+            const image = document.createElement("img");
+            image.src = product.image_url;
+            image.alt = product.name;
+            image.loading = "lazy";
+            image.onerror = () => image.alt = "Product image unavailable";
+
+            const name = document.createElement("h3");
+            name.textContent = product.name;
+
+            const price = document.createElement("p");
+            price.className = "product-price";
+            price.textContent = "GH₵" + Number(product.price).toFixed(2);
+
+            const category = document.createElement("p");
+            category.textContent = "Category: " + (PRODUCT_CATEGORIES[product.category] || product.category);
+
+            const status = document.createElement("p");
+            status.className = "product-status";
+            status.textContent = product.available ? "Available" : "Unavailable";
+
+            const actions = document.createElement("div");
+            actions.className = "product-actions";
+
+            const editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.className = "admin-button";
+            editButton.textContent = "Edit";
+            editButton.addEventListener("click", () => editProduct(product));
+
+            const toggleButton = document.createElement("button");
+            toggleButton.type = "button";
+            toggleButton.className = "admin-button secondary-button";
+            toggleButton.textContent = product.available ? "Hide Product" : "Make Available";
+            toggleButton.addEventListener("click", () => toggleAvailability(product));
+
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.className = "admin-button danger-button";
+            deleteButton.textContent = "Delete";
+            deleteButton.addEventListener("click", () => deleteProduct(product));
+
+            actions.append(editButton, toggleButton, deleteButton);
+            card.append(image, name, price, category, status, actions);
+            productList.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error(error);
+        productList.textContent = "Unable to load products: " + error.message;
+    }
+}
+
+// EDIT PRODUCT
+function editProduct(product) {
+    requireAdmin();
+
+    editingProductId = product.id;
+    editingImageUrl = product.image_url;
+
+    productName.value = product.name;
+    productCategory.value = product.category;
+    productPrice.value = product.price;
+    productDescription.value = product.description || "";
+    productImage.value = "";
+
+    imagePreview.src = product.image_url;
+    imagePreview.style.display = "block";
+
+    formTitle.textContent = "Edit Product";
+    saveProductButton.textContent = "Update Product";
+    cancelEditButton.classList.remove("hidden");
+
+    setMessage(productMessage, "Editing: " + product.name);
+    productName.focus();
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// TOGGLE AVAILABILITY
+async function toggleAvailability(product) {
+    try {
+        requireAdmin();
+
+        const { error } = await supabaseClient
+            .from("products")
+            .update({ available: !product.available })
+            .eq("id", product.id);
+
+        if (error) throw error;
+
+        setMessage(productMessage, "Product availability updated.", "success");
+        await loadProducts();
+
+    } catch (error) {
+        setMessage(productMessage, error.message, "error");
+    }
+}
+
+// DELETE PRODUCT
+async function deleteProduct(product) {
+    if (!confirm("Are you sure you want to delete " + product.name + "?")) return;
+
+    try {
+        requireAdmin();
+
+        const { error } = await supabaseClient
+            .from("products")
+            .delete()
+            .eq("id", product.id);
+
+        if (error) throw error;
+
+        setMessage(productMessage, "Product deleted successfully.", "success");
+        await loadProducts();
+
+    } catch (error) {
+        setMessage(productMessage, error.message, "error");
+    }
+}
+
+// RESET PRODUCT FORM
+function resetProductForm() {
+    productForm.reset();
+    editingProductId = null;
+    editingImageUrl = "";
+
+    imagePreview.style.display = "none";
+    imagePreview.removeAttribute("src");
+
+    formTitle.textContent = "Add New Product";
+    saveProductButton.textContent = "Save Product";
+    cancelEditButton.classList.add("hidden");
+}
+
+cancelEditButton.addEventListener("click", function() {
+    resetProductForm();
+    setMessage(productMessage, "Product editing cancelled.");
+});
+
+refreshProductsButton.addEventListener("click", async function() {
+    try {
+        requireAdmin();
+        await loadProducts();
+        setMessage(productMessage, "Products refreshed successfully.", "success");
+    } catch (error) {
+        setMessage(productMessage, error.message, "error");
+    }
+});
+
+// ========================================
+// ORDER DISPLAY
+// ========================================
+
+function createOrderCard(order) {
+    const card = document.createElement("article");
+    card.className = "order-card";
+
+    const header = document.createElement("div");
+    header.className = "order-header";
+
+    const orderNumber = document.createElement("div");
+    orderNumber.className = "order-number";
+    orderNumber.textContent = "Order #" + order.id;
+
+    const orderDate = document.createElement("div");
+    orderDate.className = "order-date";
+    orderDate.textContent = order.created_at
+        ? new Date(order.created_at).toLocaleString()
+        : "Date unavailable";
+
+    header.append(orderNumber, orderDate);
+
+    const customer = document.createElement("div");
+    customer.className = "order-customer";
+
+    const customerName = document.createElement("p");
+    customerName.textContent = "Customer: " + (order.customer_name || "Not provided");
+
+    const customerPhone = document.createElement("p");
+    customerPhone.textContent = "Phone: " + (order.customer_phone || "Not provided");
+
+    const customerLocation = document.createElement("p");
+    customerLocation.textContent = "Delivery Location: " + (order.delivery_location || "Not provided");
+
+    customer.append(customerName, customerPhone, customerLocation);
+
+    if (order.instructions) {
+        const instructions = document.createElement("p");
+        instructions.textContent = "Instructions: " + order.instructions;
+        customer.appendChild(instructions);
+    }
+
+    const itemsContainer = document.createElement("div");
+    const itemsHeading = document.createElement("h3");
+    itemsHeading.className = "order-items-heading";
+    itemsHeading.textContent = "Ordered Products";
+    itemsContainer.appendChild(itemsHeading);
+
+    const items = Array.isArray(order.items) ? order.items : [];
+
+    if (items.length === 0) {
+        const noItems = document.createElement("p");
+        noItems.textContent = "No item details available.";
+        itemsContainer.appendChild(noItems);
+    }
+
+    items.forEach(item => {
+        const itemRow = document.createElement("div");
+        itemRow.className = "order-item";
+
+        const image = document.createElement("img");
+        image.className = "order-item-image";
+        image.alt = item.name || "Ordered product";
+        image.loading = "lazy";
+
+        const imageUrl = item.image_url || "";
+
+        if (/^https?:\/\//i.test(imageUrl)) {
+            image.src = imageUrl;
+            image.onerror = () => image.style.display = "none";
+        } else {
+            image.style.display = "none";
+        }
+
+        const details = document.createElement("div");
+        details.className = "order-item-details";
+
+        const itemName = document.createElement("h4");
+        itemName.textContent = item.name || "Unnamed product";
+
+        const quantity = document.createElement("p");
+        quantity.textContent = "Quantity: " + Number(item.quantity || 0);
+
+        const unitPrice = document.createElement("p");
+        unitPrice.textContent = "Unit Price: GH₵" + Number(item.price || 0).toFixed(2);
+
+        const subtotal = document.createElement("p");
+        subtotal.textContent = "Subtotal: GH₵" + Number(item.subtotal || 0).toFixed(2);
+
+        details.append(itemName, quantity, unitPrice, subtotal);
+
+        if (/^https?:\/\//i.test(imageUrl)) {
+            const imageLink = document.createElement("a");
+            imageLink.href = imageUrl;
+            imageLink.target = "_blank";
+            imageLink.rel = "noopener noreferrer";
+            imageLink.className = "order-image-link";
+            imageLink.textContent = "Open product picture";
+            details.appendChild(imageLink);
+        }
+
+        itemRow.append(image, details);
+        itemsContainer.appendChild(itemRow);
+    });
+
+    const total = document.createElement("div");
+    total.className = "order-total";
+    total.textContent = "TOTAL: GH₵" + Number(order.total || 0).toFixed(2);
+
+    card.append(header, customer, itemsContainer, total);
+
+    const statusLabel = document.createElement("label");
+    statusLabel.className = "order-status-label";
+    statusLabel.textContent = "Update Order Status:";
+
+    const statusSelect = document.createElement("select");
+    statusSelect.className = "order-status-control";
+    statusSelect.setAttribute("aria-label", "Order status for order " + order.id);
+
+    ORDER_STATUSES.forEach(status => {
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status;
+        option.selected = status === order.status;
+        statusSelect.appendChild(option);
+    });
+
+    statusSelect.addEventListener("change", async function() {
+        await updateOrderStatus(order.id, statusSelect.value, statusSelect);
+    });
+
+    card.append(statusLabel, statusSelect);
+    return card;
+}
+
+// ========================================
+// LOAD ACTIVE ORDERS ONLY
+// ========================================
+
+async function loadOrders() {
+    requireAdmin();
+
+    ordersList.textContent = "Loading orders...";
+
+    try {
+        const { data, error } = await supabaseClient
+            .from("orders")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        ordersList.replaceChildren();
+
+        // Exclude cancelled orders from the dashboard.
+        const activeOrders = (data || []).filter(order =>
+            String(order.status || "").trim().toLowerCase() !== "cancelled"
+        );
+
+        if (activeOrders.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "order-empty";
+            empty.textContent = "There are no active orders.";
+            ordersList.appendChild(empty);
+            return;
+        }
+
+        activeOrders.forEach(order => {
+            ordersList.appendChild(createOrderCard(order));
+        });
+
+    } catch (error) {
+        console.error("Unable to load customer orders:", error);
+        ordersList.textContent = "Unable to load orders: " + error.message;
+    }
+}
+
+// ========================================
+// UPDATE ORDER STATUS
+// ========================================
+
+async function updateOrderStatus(orderId, newStatus, statusSelect) {
+    try {
+        requireAdmin();
+
+        if (!ORDER_STATUSES.includes(newStatus)) {
+            throw new Error("Invalid order status.");
+        }
+
+        statusSelect.disabled = true;
+
+        const { data, error } = await supabaseClient
+            .from("orders")
+            .update({ status: newStatus })
+            .eq("id", orderId)
+            .select("id,status")
+            .single();
+
+        if (error) throw error;
+
+        if (!data) {
+            throw new Error("The order status was not returned. Please check your database permissions.");
+        }
+
+        if (newStatus === "Cancelled") {
+            setMessage(
+                ordersMessage,
+                "Order #" + orderId + " has been cancelled and removed from the dashboard. It remains saved in Supabase.",
+                "success"
+            );
+        } else {
+            setMessage(
+                ordersMessage,
+                "Order #" + orderId + " updated to " + newStatus + ".",
+                "success"
+            );
+        }
+
+        // Reload orders. Cancelled orders will no longer be displayed.
+        await loadOrders();
+
+    } catch (error) {
+        console.error("Unable to update order:", error);
+
+        setMessage(
+            ordersMessage,
+            "Unable to update order: " + error.message,
+            "error"
+        );
+
+        await loadOrders();
+
+    }
+}
+
+// REFRESH ORDERS
+refreshOrdersButton.addEventListener("click", async function() {
+    refreshOrdersButton.disabled = true;
+    refreshOrdersButton.textContent = "Refreshing...";
+
+    try {
+        await loadOrders();
+    } finally {
+        refreshOrdersButton.disabled = false;
+        refreshOrdersButton.textContent = "Refresh Orders";
+    }
+});
+
+// CHECK SESSION
+async function checkSession() {
+    try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+
+        if (data.session) {
+            await verifyAdmin(data.session);
+        } else {
+            showLogin();
+        }
+
+    } catch (error) {
+        console.error(error);
+        showLogin();
+        setMessage(loginMessage, "Unable to check login: " + error.message, "error");
+    }
+}
+
+// AUTHENTICATION CHANGES
+supabaseClient.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") {
+        showLogin();
+    }
+});
+
+// START DASHBOARD
+checkSession();
+
+</script>
+</body>
+</html>
